@@ -128,6 +128,9 @@ jobs:
         env:
           MOA_REPORT: ${{ runner.temp }}/moa-discovery.md
         run: |
+          # the runner's account cannot sudo, so its poppler-utils (pdftotext) is unpacked under
+          # ~/.local, with wrappers in ~/.local/bin, which is not on the runner's PATH
+          export PATH="$HOME/.local/bin:$PATH"
           mkdir -p data/intermediate
           Rscript --vanilla code/1-read-reference-state-codes.R
           Rscript --vanilla code/0-acquire-moa-guesser.R
