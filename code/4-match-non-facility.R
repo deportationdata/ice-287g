@@ -23,7 +23,7 @@ stopifnot(
   )
 )
 
-# unclassed agreements and constable precincts have no boundary layer; empty geometries keep them
+# unclassed agreements and constable districts have no boundary layer; empty geometries keep them
 agreements <- arrow::read_parquet("data/intermediate/agreements.parquet")
 empty_layer <- function(rows) {
   st_as_sf(rows, geometry = st_sfc(rep(list(st_geometrycollection()), nrow(rows)), crs = 4326))
@@ -32,9 +32,9 @@ non_facility_layers$unknown <- agreements |>
   filter(is.na(geometry_type)) |>
   transmute(agreement_id, match_name = NA_character_, match_type = NA_character_, geometry_unmatched = TRUE) |>
   empty_layer()
-non_facility_layers$precinct <- agreements |>
+non_facility_layers$constable_district <- agreements |>
   filter(geometry_type == "Polygon", jurisdiction_level == "Constable District") |>
-  transmute(agreement_id, match_name = NA_character_, match_type = "no_precinct_boundary_layer", geometry_unmatched = TRUE) |>
+  transmute(agreement_id, match_name = NA_character_, match_type = "no_district_boundary_layer", geometry_unmatched = TRUE) |>
   empty_layer()
 
 non_facility_sf <- bind_rows(non_facility_layers, .id = "match_layer") |>

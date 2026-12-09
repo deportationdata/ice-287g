@@ -588,11 +588,12 @@ is_judicial_district_agency <- function(agency) {
 }
 is_port_agency <- function(agency) str_detect(str_to_lower(agency), "\\bairport\\b|\\bport authority\\b")
 
-# a constable whose office is a division of the county (Texas precinct, Mississippi district); other states'
-# constables are county officers, except Pennsylvania's, which stay municipal
+# a constable whose office is a division of the county (Mississippi district); other states' constables are
+# county officers, except Pennsylvania's, which stay municipal. A Texas precinct constable's jurisdiction is the
+# whole county (Tex. Att'y Gen. Op. No. GA-0189 (2004); Rhode v. Denson, 776 F.2d 107 (5th Cir. 1985))
 is_constable_district <- function(agency, state) {
   a <- str_to_lower(agency)
-  str_detect(a, "\\bconstable") & state %in% c("Texas", "Mississippi") &
+  str_detect(a, "\\bconstable") & state %in% "Mississippi" &
     str_detect(a, "\\b(precinct|pct|district|dist)\\b") &
     str_detect(a, "\\d|\\b(northern|southern|eastern|western)\\s+district\\b")
 }

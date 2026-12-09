@@ -26,6 +26,8 @@ sf::st_write(
   dsn = "data/intermediate/reference-university-campuses.parquet",
   driver = "Parquet",
   layer_options = "USE_PARQUET_GEO_TYPES=ONLY",
-  delete_dsn = file.exists("data/intermediate/reference-university-campuses.parquet"),
+  delete_dsn = file.exists(
+    "data/intermediate/reference-university-campuses.parquet"
+  ),
   quiet = TRUE
 )
