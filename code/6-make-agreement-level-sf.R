@@ -488,7 +488,7 @@ agreement_level_sf <- agreement_level_sf |>
   left_join(ice_county_codes, by = "agreement_id") |>
   left_join(regional_jail_counties, by = "agency_id") |>
   # geography names the census units holding the jurisdiction, never a unit inside it:
-  # place only for municipal and campus agencies; no geometry falls back to ICE's county, and a county agency's
+  # place only for municipal and campus agencies and a ward or precinct constable; no geometry falls back to ICE's county, and a county agency's
   # jail agreement keeps its own county when the jail sits outside it
   mutate(
     county_fips = case_when(
@@ -501,13 +501,15 @@ agreement_level_sf <- agreement_level_sf |>
     county = str_replace_all(county_fips, "[0-9]{5}", \(code) county_names[code]),
     across(
       c(place_geoid, place, place_type),
-      \(x) if_else(jurisdiction_level %in% c("Municipal", "Campus"), x, NA_character_)
+      \(x) if_else(jurisdiction_level %in% c("Municipal", "Campus", "Constable District"), x, NA_character_)
     ),
     place_type = if_else(is.na(place_geoid), NA_character_, place_type),
     geoid = case_when(
       jurisdiction_level %in% "State" ~ state_fips,
       jurisdiction_level %in% "County" ~ county_fips,
       jurisdiction_level %in% "Municipal" ~ coalesce(geoid, place_geoid),
+      # the ward or voting district itself, never the municipality that holds it
+      jurisdiction_level %in% "Constable District" ~ geoid,
       TRUE ~ NA_character_
     ),
     geoid_type = case_when(
@@ -526,7 +528,7 @@ agreement_level_sf <- agreement_level_sf |>
     jurisdiction = case_when(
       support_type %in% c("Jail Enforcement Model", "Warrant Service Officer") & !jurisdiction_level %in% "Judicial District" ~
         paste("Detention facilities operated by", agency),
-      jurisdiction_level %in% "Constable District" ~ constable_district_name(agency, county),
+      jurisdiction_level %in% "Constable District" ~ coalesce(unit_names, constable_district_name(agency, county)),
       jurisdiction_level %in% "State" ~ state,
       jurisdiction_level %in% c("Municipal", "Campus", "Port") ~ coalesce(unit_names, municipality_name(place, place_type)),
       jurisdiction_level %in% "Regional" ~ coalesce(unit_names, county),

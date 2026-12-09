@@ -9,7 +9,7 @@ non_facility_layers <- list(
   state = st_read("data/intermediate/match-state.parquet", quiet = TRUE),
   county = st_read("data/intermediate/match-county.parquet", quiet = TRUE),
   university = st_read("data/intermediate/match-university.parquet", quiet = TRUE),
-  # PA constables are municipal (borough, township or ward)
+  # PA constables sit with the municipal layer: a borough or township, or a ward or precinct of one
   municipal = bind_rows(
     st_read("data/intermediate/match-municipal.parquet", quiet = TRUE),
     st_read("data/intermediate/match-pa-constable.parquet", quiet = TRUE)
@@ -23,7 +23,7 @@ stopifnot(
   )
 )
 
-# unclassed agreements and constable districts have no boundary layer; empty geometries keep them
+# unclassed agreements and constable districts outside Pennsylvania have no boundary layer; empty geometries keep them
 agreements <- arrow::read_parquet("data/intermediate/agreements.parquet")
 empty_layer <- function(rows) {
   st_as_sf(rows, geometry = st_sfc(rep(list(st_geometrycollection()), nrow(rows)), crs = 4326))
@@ -33,7 +33,8 @@ non_facility_layers$unknown <- agreements |>
   transmute(agreement_id, match_name = NA_character_, match_type = NA_character_, geometry_unmatched = TRUE) |>
   empty_layer()
 non_facility_layers$constable_district <- agreements |>
-  filter(geometry_type == "Polygon", jurisdiction_level == "Constable District") |>
+  filter(geometry_type == "Polygon", jurisdiction_level == "Constable District",
+         !agreement_id %in% non_facility_layers$municipal$agreement_id) |>
   transmute(agreement_id, match_name = NA_character_, match_type = "no_district_boundary_layer", geometry_unmatched = TRUE) |>
   empty_layer()
 

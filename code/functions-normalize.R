@@ -588,14 +588,24 @@ is_judicial_district_agency <- function(agency) {
 }
 is_port_agency <- function(agency) str_detect(str_to_lower(agency), "\\bairport\\b|\\bport authority\\b")
 
-# a constable whose office is a division of the county (Mississippi district); other states' constables are
-# county officers, except Pennsylvania's, which stay municipal. A Texas precinct constable's jurisdiction is the
+# a Pennsylvania constable named for a ward or precinct, which is a division of a municipality, not one itself
+is_pa_ward_constable <- function(agency, state) {
+  is_pa <- str_detect(str_to_lower(agency), "\\bconstable") & state %in% "Pennsylvania"
+  out <- rep(FALSE, length(agency))
+  if (any(is_pa)) out[is_pa] <- extract_pa_constable_parts(agency[is_pa])$pa_constable_jurisdiction != "municipality"
+  out
+}
+
+# a constable whose office is a division of the county (Mississippi district) or of a municipality (Pennsylvania
+# ward or precinct); other states' constables are county officers, and Pennsylvania's township and borough
+# constables stay municipal. A Texas precinct constable's jurisdiction is the
 # whole county (Tex. Att'y Gen. Op. No. GA-0189 (2004); Rhode v. Denson, 776 F.2d 107 (5th Cir. 1985))
 is_constable_district <- function(agency, state) {
   a <- str_to_lower(agency)
-  str_detect(a, "\\bconstable") & state %in% "Mississippi" &
-    str_detect(a, "\\b(precinct|pct|district|dist)\\b") &
-    str_detect(a, "\\d|\\b(northern|southern|eastern|western)\\s+district\\b")
+  is_pa_ward_constable(agency, state) |
+    (str_detect(a, "\\bconstable") & state %in% "Mississippi" &
+      str_detect(a, "\\b(precinct|pct|district|dist)\\b") &
+      str_detect(a, "\\d|\\b(northern|southern|eastern|western)\\s+district\\b"))
 }
 is_county_constable <- function(agency, state) {
   str_detect(str_to_lower(agency), "\\bconstable") & state != "Pennsylvania" & !is_constable_district(agency, state)
