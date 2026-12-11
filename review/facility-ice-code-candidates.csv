@@ -1,1 +1,5 @@
 state,facility_name,source,source_id,facility_address,facility_city,detention_facility_code,ice_name,ice_address,ice_city,distance_m
+Texas,CULBERSON COUNTY JAIL,hifld_prisons,10004400,210 LA CAVERNA STREET,VAN HORN,CULBETX,Culberson County Sheriff’s,300 La Caverna,Van Horn,65
+Texas,El Paso County Detention Facility - Annex,jails_prisons,441071071,12501 Montana Avenue,El Paso,ELPCOTX,El Paso County Jail (TX),12501 Montana Ave,El Paso,209
+Texas,El Paso County Detention Facility - Annex,jails_prisons,441071071,12501 Montana Avenue,El Paso,EPSSFTX,El Paso Soft Sided Facility,12501 Gateway Blvd S,El Paso,21013
+Texas,El Paso County Jail (TX),facilities,ELPCOTX,12501 Montana Ave,El Paso,EPSSFTX,El Paso Soft Sided Facility,12501 Gateway Blvd S,El Paso,20931
