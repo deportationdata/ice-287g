@@ -58,7 +58,7 @@ active features by match quality,manual,746,NA,info
 active features by match quality,unmatched,70,NA,info
 active features by match quality,weak,8,NA,info
 active agreements flagged needs_review,all,122,NA,info
-active features with a pending MOA,all,141,NA,info
+active features with a pending MOA,all,137,NA,info
 active features with an addendum,all,195,NA,info
 county geoids outside the census county list,all,0,NA,info
 DOC agreements fanned out to state prisons,all,0,NA,info
@@ -86,7 +86,7 @@ placed features by geometry vintage,NA,1450,NA,info
 missing identifiers by type,missing_both,9,NA,info
 missing identifiers by type,missing_fips,61,NA,info
 missing identifiers by type,missing_ori,100,NA,info
-distinct MOA urls on the sheet,all,3186,NA,info
-distinct MOA urls in agreements manifests,all,3563,NA,info
+distinct MOA urls on the sheet,all,3190,NA,info
+distinct MOA urls in agreements manifests,all,3629,NA,info
 agreements folders with outstanding failed downloads,all,0,0,pass
 MOA urls the sheet links that the origin reports gone and no archive holds,all,2,NA,info
