@@ -525,7 +525,12 @@ agreement_level_sf <- agreement_level_sf |>
   select(-unit_names) |>
   # an agreement with no shape has no geometry type or vintage
   mutate(
-    geometry_type = if_else(st_is_empty(geometry), NA_character_, geometry_type),
+    # a port with no airport boundary is placed at its airport's reference point
+    geometry_type = case_when(
+      st_is_empty(geometry) ~ NA_character_,
+      st_dimension(geometry) == 0 ~ "Point",
+      TRUE ~ geometry_type
+    ),
     geometry_vintage = if_else(st_is_empty(geometry), NA_integer_, geometry_vintage)
   ) |>
   arrange(desc(last_appeared), latest_sheet_row, agreement_id) |>
