@@ -155,7 +155,7 @@ pa_constables <- arrow::read_parquet("data/intermediate/agreements.parquet") |>
   filter(
     state == "Pennsylvania",
     geometry_type == "Polygon",
-    jurisdiction_level == "Municipal",
+    jurisdiction_level %in% c("Municipal", "Constable District"),
     str_detect(str_to_lower(agency), "\\bconstables?\\b")
   ) |>
   select(agreement_id, county, agency)

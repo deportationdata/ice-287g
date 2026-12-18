@@ -402,13 +402,22 @@ municipality_name <- \(place, type) case_when(
   type %in% c("Township", "Borough") ~ paste(place, type),
   TRUE ~ place
 )
-# a constable's precinct, ward or district, from the office's name: Precinct 3, Bexar County
+# a constable's district or a marshal's ward, from the office's name: Ward 5, Allen Parish
 constable_district_name <- \(agency, county) {
-  m <- str_match(agency, regex("\\b(?:Precinct|Pct\\.?)\\s*([0-9]+(?:-[0-9]+)?)|\\b(Ward\\s+[0-9]+)|\\b((?:Northern|Southern|Eastern|Western|Central)\\s+District)",
-                               ignore_case = TRUE))
-  district <- coalesce(if_else(is.na(m[, 2]), NA_character_, paste("Precinct", m[, 2])), m[, 3], m[, 4])
+  district <- str_extract(agency, regex("\\bWard\\s+[0-9]+|\\b(?:Northern|Southern|Eastern|Western|Central)\\s+District",
+                                        ignore_case = TRUE))
   if_else(is.na(district) | is.na(county), NA_character_, paste0(district, ", ", county))
 }
+
+# a Florida campus grows by 1,000 feet (Fla. Stat. §§ 1012.97(2), 1012.88(2)); county and place stay the campus's
+# own. The distance is scaled by World Mercator's stretch at each campus's latitude
+florida_campus <- all_agreements_sf$match_layer %in% "university" & all_agreements_sf$state %in% "Florida" &
+  !st_is_empty(all_agreements_sf$geometry)
+campus_mercator <- st_transform(st_geometry(all_agreements_sf)[florida_campus], 3395)
+campus_latitude <- st_coordinates(st_transform(st_centroid(campus_mercator), 4326))[, 2] * pi / 180
+st_geometry(all_agreements_sf)[florida_campus] <- campus_mercator |>
+  st_buffer(1000 * 0.3048 * sqrt(1 - 0.00669438 * sin(campus_latitude)^2) / cos(campus_latitude)) |>
+  st_transform(4326)
 
 agreement_level_sf <- all_agreements_sf |>
   mutate(
@@ -479,24 +488,28 @@ agreement_level_sf <- agreement_level_sf |>
   left_join(ice_county_codes, by = "agreement_id") |>
   left_join(regional_jail_counties, by = "agency_id") |>
   # geography names the census units holding the jurisdiction, never a unit inside it:
-  # place only for municipal and campus agencies; no geometry falls back to ICE's county
+  # place only for municipal and campus agencies and a ward or precinct constable; no geometry falls back to ICE's county, and a county agency's
+  # jail agreement keeps its own county when the jail sits outside it
   mutate(
     county_fips = case_when(
       jurisdiction_level %in% "State" ~ NA_character_,
       !is.na(member_county_fips) ~ member_county_fips,
+      jurisdiction_level %in% "County" & match_layer == "facility" & !is.na(ice_county_fips) ~ ice_county_fips,
       st_is_empty(geometry) & is.na(county_fips) ~ ice_county_fips,
       TRUE ~ county_fips
     ),
     county = str_replace_all(county_fips, "[0-9]{5}", \(code) county_names[code]),
     across(
       c(place_geoid, place, place_type),
-      \(x) if_else(jurisdiction_level %in% c("Municipal", "Campus"), x, NA_character_)
+      \(x) if_else(jurisdiction_level %in% c("Municipal", "Campus", "Constable District"), x, NA_character_)
     ),
     place_type = if_else(is.na(place_geoid), NA_character_, place_type),
     geoid = case_when(
       jurisdiction_level %in% "State" ~ state_fips,
       jurisdiction_level %in% "County" ~ county_fips,
       jurisdiction_level %in% "Municipal" ~ coalesce(geoid, place_geoid),
+      # the ward or voting district itself, never the municipality that holds it
+      jurisdiction_level %in% "Constable District" ~ geoid,
       TRUE ~ NA_character_
     ),
     geoid_type = case_when(
@@ -515,7 +528,7 @@ agreement_level_sf <- agreement_level_sf |>
     jurisdiction = case_when(
       support_type %in% c("Jail Enforcement Model", "Warrant Service Officer") & !jurisdiction_level %in% "Judicial District" ~
         paste("Detention facilities operated by", agency),
-      jurisdiction_level %in% "Constable District" ~ constable_district_name(agency, county),
+      jurisdiction_level %in% "Constable District" ~ coalesce(unit_names, constable_district_name(agency, county)),
       jurisdiction_level %in% "State" ~ state,
       jurisdiction_level %in% c("Municipal", "Campus", "Port") ~ coalesce(unit_names, municipality_name(place, place_type)),
       jurisdiction_level %in% "Regional" ~ coalesce(unit_names, county),

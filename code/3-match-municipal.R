@@ -239,7 +239,7 @@ municipal_base <- agreements |>
   left_join(municipal_overrides, by = "agency_id") |>
   # exact complement of 3-match-pa-constable.R's inclusion filter; constables must not land here
   filter(
-    !(state == "Pennsylvania" & geometry_type == "Polygon" & jurisdiction_level == "Municipal" &
+    !(state == "Pennsylvania" & geometry_type == "Polygon" & jurisdiction_level %in% c("Municipal", "Constable District") &
       str_detect(
         str_to_lower(agency),
         "\\bconstables?\\b"

@@ -110,7 +110,9 @@ fac_287g <- agreements |>
     facility_guess = extract_facility_guess(agency),
     facility_guess_key = norm_key(facility_guess),
     city_guess = extract_city_guess(agency),
-    is_county_exact_agency = is_exact_county_pattern(agency, county),
+    # a constable runs no jail
+    is_constable = str_detect(str_to_lower(agency), "\\bconstable"),
+    is_county_exact_agency = !is_constable & is_exact_county_pattern(agency, county),
     is_municipal_exact_agency = jurisdiction_level == "Municipal" &
       is_exact_municipal_pattern(agency, city_guess),
     # a DOC named for its state is a state agency whatever TYPE says; a county or city DOC never is
@@ -650,7 +652,7 @@ hifld_fallback_matches <- fac_287g |>
       is.na(facility_source_county_key) |
       county_key == facility_source_county_key,
     # a county-level agreement names its county, so only the station must fit the pattern
-    ((is_county_exact_agency | jurisdiction_level == "County") &
+    ((is_county_exact_agency | (jurisdiction_level == "County" & !is_constable)) &
       is_exact_county_pattern(facility_name, county)) |
       (is_municipal_exact_agency &
         is_exact_municipal_pattern(facility_name, city_guess)) |
