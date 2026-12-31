@@ -51,6 +51,11 @@ shp_names <- c(
   remov_flag = "removal_flag",
   plc_geoid = "place_geoid",
   cnty_fips = "county_fips",
+  cbsa = "core_based_statistical_area",
+  cbsa_code = "core_based_statistical_area_code",
+  cbsa_type = "core_based_statistical_area_type",
+  csa = "combined_statistical_area",
+  csa_code = "combined_statistical_area_code",
   geom_type = "geometry_type",
   geom_vintg = "geometry_vintage"
 )

@@ -9,7 +9,9 @@ agreements <- arrow::read_parquet("data/intermediate/agreements.parquet")
 geography <- arrow::read_parquet(
   "data/agreements-sf.parquet",
   col_select = c("agreement_id", "ORI9", "place", "place_type", "place_geoid", "county", "county_fips",
-                 "state_fips", "geoid", "geoid_type")
+                 "core_based_statistical_area", "core_based_statistical_area_code",
+                 "core_based_statistical_area_type", "combined_statistical_area",
+                 "combined_statistical_area_code", "state_fips", "geoid", "geoid_type")
 )
 
 # ICE's record: listing window, models, signing dates, removal
@@ -52,7 +54,10 @@ agencies <- ice |>
          n_agreements, n_active, first_appeared_date = first_appeared, last_appeared_date = last_appeared,
          last_removed_by_date = last_removed_by, first_signed_date = first_signed, last_signed_date = last_signed,
          models, model_history,
-         place, place_type, place_geoid, county, county_fips, state, state_fips, geoid, geoid_type) |>
+         place, place_type, place_geoid, county, county_fips,
+         core_based_statistical_area, core_based_statistical_area_code, core_based_statistical_area_type,
+         combined_statistical_area, combined_statistical_area_code,
+         state, state_fips, geoid, geoid_type) |>
   arrange(state, agency)
 
 stopifnot(

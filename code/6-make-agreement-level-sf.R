@@ -522,7 +522,45 @@ agreement_level_sf <- agreement_level_sf |>
       TRUE ~ county
     )
   ) |>
-  select(-unit_names) |>
+  select(-unit_names)
+
+# the metro areas holding the agreement's counties; several counties in several areas are joined
+# with "; " as the counties are, each area once and a name in its code's position
+agreement_counties <- agreement_level_sf |>
+  st_drop_geometry() |>
+  select(agreement_id, county_fips) |>
+  separate_longer_delim(county_fips, "; ") |>
+  left_join(arrow::read_parquet("data/intermediate/reference-metro-areas.parquet"), by = "county_fips")
+
+agreement_cbsas <- agreement_counties |>
+  filter(!is.na(cbsa_geoid)) |>
+  distinct(agreement_id, cbsa_geoid, .keep_all = TRUE) |>
+  summarize(
+    across(
+      c(
+        core_based_statistical_area = cbsa_name,
+        core_based_statistical_area_code = cbsa_geoid,
+        core_based_statistical_area_type = cbsa_type
+      ),
+      \(x) str_c(x, collapse = "; ")
+    ),
+    .by = agreement_id
+  )
+
+agreement_csas <- agreement_counties |>
+  filter(!is.na(csa_geoid)) |>
+  distinct(agreement_id, csa_geoid, .keep_all = TRUE) |>
+  summarize(
+    across(
+      c(combined_statistical_area = csa_name, combined_statistical_area_code = csa_geoid),
+      \(x) str_c(x, collapse = "; ")
+    ),
+    .by = agreement_id
+  )
+
+agreement_level_sf <- agreement_level_sf |>
+  left_join(agreement_cbsas, by = "agreement_id") |>
+  left_join(agreement_csas, by = "agreement_id") |>
   # an agreement with no shape has no geometry type or vintage
   mutate(
     geometry_type = if_else(st_is_empty(geometry), NA_character_, geometry_type),
@@ -569,6 +607,11 @@ agreement_level_sf <- agreement_level_sf |>
     place_geoid,
     county,
     county_fips,
+    core_based_statistical_area,
+    core_based_statistical_area_code,
+    core_based_statistical_area_type,
+    combined_statistical_area,
+    combined_statistical_area_code,
     state,
     state_fips,
     geoid,
@@ -594,6 +637,17 @@ stopifnot(
     !anyDuplicated(agreement_level_sf$agreement_id),
   "a county name travels with its code" = all(
     is.na(agreement_level_sf$county) == is.na(agreement_level_sf$county_fips)
+  ),
+  "a metro area name travels with its code" = all(
+    is.na(agreement_level_sf$core_based_statistical_area) ==
+      is.na(agreement_level_sf$core_based_statistical_area_code)
+  ) &&
+    all(
+      is.na(agreement_level_sf$combined_statistical_area) ==
+        is.na(agreement_level_sf$combined_statistical_area_code)
+    ),
+  "a metro area needs a county" = !any(
+    is.na(agreement_level_sf$county_fips) & !is.na(agreement_level_sf$core_based_statistical_area_code)
   ),
   "a place name travels with its code" = all(
     is.na(agreement_level_sf$place) == is.na(agreement_level_sf$place_geoid)

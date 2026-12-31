@@ -8,6 +8,7 @@ run() { [[ -n "$start" && "$start" != "$1" ]] && return 0; start=""; Rscript "co
 # read sources into normalized parquets under data/
 run 1-read-reference-state-codes.R
 run 1-read-reference-counties.R
+run 1-read-reference-metro-areas.R
 run 1-read-agency-roster-leaic.R
 run 1-read-agency-roster-lear.R
 run 1-read-agency-roster-cde.R
